@@ -1,0 +1,3 @@
+[tools]
+gcc-arm-none-eabi = "latest"
+"http:openocd" = { version = "0.12.0-arduino1", url = "https://downloads.arduino.cc/tools/openocd-0.12.0-arduino1-static-i686-w64-mingw32.tar.bz2", bin_path = "i686-w64-mingw32/bin" }

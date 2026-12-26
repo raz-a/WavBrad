@@ -2,3 +2,10 @@
 cmake = "latest"
 ninja = "latest"
 
+[tasks]
+config = 'cmake -S . -B build -G Ninja'
+clean = 'cmake -E rm -rf build'
+
+[tasks.build]
+depends = "config"
+run = 'cmake --build build'

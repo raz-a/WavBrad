@@ -9,3 +9,19 @@ clean = 'cmake -E rm -rf build'
 [tasks.build]
 depends = "config"
 run = 'cmake --build build'
+
+[tasks.flash]
+description = "Build and flash the firmware over SWD (set OPENOCD_INTERFACE for non-ST-LINK probes)"
+depends = "build"
+confirm = { message = """
+Connect an SWD programmer to the STM32F042F6P6:
+  SWDIO           -> pin 19 (PA13)
+  SWCLK           -> pin 20 (PA14)
+  GND             -> pin 15 (VSS)
+  NRST            -> pin 4 (NRST)
+  VTref / T_VDD   -> 3.3 V rail, if your programmer has it
+Power the board with exactly one 3.3 V source.
+Plug the programmer into this computer over USB.
+Using OpenOCD interface: {{ env.OPENOCD_INTERFACE | default(value="interface/stlink.cfg") }}
+Ready to flash?""", yes = "Flash", no = "Cancel" }
+run = 'openocd -f {{ env.OPENOCD_INTERFACE | default(value="interface/stlink.cfg") }} -f target/stm32f0x.cfg -c "program build/WavBradUsb verify reset exit"'

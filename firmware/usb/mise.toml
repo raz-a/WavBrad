@@ -1,5 +1,6 @@
 [tools]
 cmake = "latest"
+gcc-arm-none-eabi = "latest"
 ninja = "latest"
 
 [tasks]

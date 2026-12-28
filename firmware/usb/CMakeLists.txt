@@ -47,6 +47,7 @@ set_property(TARGET WavBradUsb APPEND PROPERTY LINK_DEPENDS ${LINKER_SCRIPT})
 
 # Add include directories
 target_include_directories(WavBradUsb PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../protocol
     ${cmsis_core_SOURCE_DIR}/CMSIS/Core/Include
     ${cmsis_device_f0_SOURCE_DIR}/Include
 )

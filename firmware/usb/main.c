@@ -2,6 +2,7 @@
 
 // ---------------------------------------------------------------------------------------- Includes
 
+#include <controller_state.h>
 #include <stdbool.h>
 #include <stm32f0xx.h>
 
@@ -14,26 +15,67 @@
     {                           \
     } while (!(_Expression))
 
+#define STATE_QUEUE_SIZE 2
+
+_Static_assert((STATE_QUEUE_SIZE & (STATE_QUEUE_SIZE - 1)) == 0,
+               "STATE_QUEUE_SIZE must be a power of 2");
+
+#define SQ_NEXT(_Index) (((_Index) + 1) % STATE_QUEUE_SIZE)
+
+// ------------------------------------------------------------------------------------------- Types
+
+typedef struct
+{
+    ControllerState Buffer[STATE_QUEUE_SIZE];
+    volatile uint8_t HeadIndex;
+    volatile uint8_t TailIndex;
+} StateQueue;
+
+// ----------------------------------------------------------------------------------------- Globals
+
+static StateQueue Queue = {0};
+
 // --------------------------------------------------------------------------- Function Declarations
 
 static void InitializeHighSpeedClock(void);
+static void InitializeSpi(void);
 
-// ---------------------------------------------------------------------------- Function Definitions
+static bool SqDequeue(StateQueue *Sq, ControllerState *Out);
+// TODO: Remove `unused` once the SPI interrupt handler calls these.
+__attribute__((unused)) static ControllerState *SqTail(StateQueue *Sq);
+__attribute__((unused)) static bool SqAdvanceTail(StateQueue *Sq);
+
+// -------------------------------------------------------------------------------------------- Main
 
 int main(void)
 {
     InitializeHighSpeedClock();
+    InitializeSpi();
 
-    // TODO: Init SPI Module
     // TODO: Init GPIO if needed.
     // TODO: Init USB Module.
     // TODO: Init Tiny USB
 
+    bool stateAvailable = false;
+    ControllerState state;
+
     LOOP()
     {
-        // TODO: Handle new packet available.
+        // Get latest controller state.
+        while (SqDequeue(&Queue, &state))
+        {
+            stateAvailable = true;
+        }
+
+        if (stateAvailable)
+        {
+            // TODO: Convert state and write it to USB.
+            stateAvailable = false;
+        }
     }
 }
+
+// ----------------------------------------------------------------------------------- uC Components
 
 // This routine turns on the 48 MHz internal clock source and sets the system clock to this source.
 // Once the clock is set, the Clock Recovery System is enabled to ensure sufficient clock accuracy
@@ -60,6 +102,56 @@ static void InitializeHighSpeedClock(void)
     // Enable CRS and set automatic trim calculation.
     SET_BIT(CRS->CR, CRS_CR_AUTOTRIMEN | CRS_CR_CEN);
 }
+
+// This routine sets up the SPI module as a slave device with 8-bit frame and input only.
+static void InitializeSpi(void)
+{
+    // TODO: Init SPI Module
+}
+
+// ------------------------------------------------------------------------------------- State Queue
+
+// This routine removes the head of the queue and saves it into the Out buffer, if the queue is
+// not empty.
+static bool SqDequeue(StateQueue *Sq, ControllerState *Out)
+{
+    uint8_t headIndex = Sq->HeadIndex;
+    if (headIndex == Sq->TailIndex)
+    {
+        return false;
+    }
+
+    // Buffer is not volatile. Keep the copy after the Tail check and before the Head update so the
+    // correct slot is being read.
+    __COMPILER_BARRIER();
+    *Out = Sq->Buffer[headIndex];
+    __COMPILER_BARRIER();
+
+    Sq->HeadIndex = SQ_NEXT(headIndex);
+    return true;
+}
+
+// This routine gets the next available tail slot.
+static ControllerState *SqTail(StateQueue *Sq)
+{
+    return &Sq->Buffer[Sq->TailIndex];
+}
+
+// This routine publishes a filled tail slot by advancing the queue. If the queue is full, the
+// slot is not published and will be overwritten instead.
+static bool SqAdvanceTail(StateQueue *Sq)
+{
+    uint8_t tailIndex = Sq->TailIndex;
+    if (SQ_NEXT(tailIndex) == Sq->HeadIndex)
+    {
+        return false;
+    }
+
+    Sq->TailIndex = SQ_NEXT(tailIndex);
+    return true;
+}
+
+// ------------------------------------------------------------------------------------------- Other
 
 // CMSIS F0 Device Startup calls deprecated `_init()` function and expects that the symbol is
 // defined. The linker is given `-nostartfiles` which prevents linking in the CRT files that define

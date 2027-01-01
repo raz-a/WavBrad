@@ -24,6 +24,7 @@ Passives are 0603 to keep hand assembly easy. Capacitors are X5R or X7R ceramic 
 |---|---|---|---|
 | R1, R2 | 2 | 5.1 kΩ 1% | USB-C `CC1` and `CC2` to ground, so hosts supply 5 V |
 | R3 | 1 | 10 kΩ | STM32 `BOOT0` pull-down, so it boots from flash |
+| R4 | 1 | 10 kΩ | SPI CS (U1 `PA4`, pin 10) pull-up to 3.3 V, so CS stays high while the radio is unpowered, booting or resetting. See the [SPI framing](../../firmware/protocol/README.md#framing). |
 
 ## Capacitors
 
